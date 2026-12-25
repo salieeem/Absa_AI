@@ -1,5 +1,7 @@
 services:
   absa-ai:
+    # Di server: image jadi dari GitHub (docker compose pull). Di komputer sendiri: --build memakai kode lokal.
+    image: ${ABSA_IMAGE:-ghcr.io/salieeem/absa_ai:latest}
     build: .
     container_name: absa-ai
     restart: unless-stopped

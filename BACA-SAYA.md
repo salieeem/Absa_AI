@@ -56,9 +56,53 @@ Koneksi "Claude (langganan)" memakai Claude Agent SDK resmi dan kuota langganan 
 
 ## Memasang di server (Docker)
 
-1. Di server: `docker compose up -d --build`
-2. Ambil kode pemasangan: `docker logs absa-ai`, lalu buka `http://localhost:3777` di server dan buat akun admin.
-3. (Opsional, khusus admin) Langganan Claude: jalankan `docker exec -it absa-ai node masuk-claude.js --token`, salin tokennya ke `.env` sebagai `CLAUDE_CODE_OAUTH_TOKEN` (contoh: `.env.example`), lalu `docker compose up -d`.
+Setiap kali kode di-push ke branch `main`, GitHub Actions menguji aplikasi lalu membangun image Docker (untuk server Intel/AMD dan ARM seperti AWS Graviton) ke `ghcr.io/salieeem/absa_ai`. Server tidak perlu kode sumber, cukup dua file: `compose.yaml` dan `.env`.
+
+**Pertama kali di server (misalnya AWS EC2 Ubuntu)**
+
+1. Pasang Docker:
+   ```
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER    # lalu keluar dan masuk SSH lagi
+   ```
+2. Buat folder dan ambil `compose.yaml`:
+   ```
+   mkdir -p ~/absa-ai && cd ~/absa-ai
+   curl -fsSLO https://raw.githubusercontent.com/salieeem/Absa_AI/main/compose.yaml
+   nano .env      # isi sesuai .env.example (boleh kosong dulu)
+   ```
+   Kalau repo GitHub-nya privat, salin `compose.yaml` dari komputer Anda dengan `scp`.
+3. Kalau image-nya privat (bawaan GitHub untuk paket baru), login sekali ke ghcr.io memakai Personal Access Token dengan izin `read:packages`:
+   ```
+   echo <TOKEN> | docker login ghcr.io -u salieeem --password-stdin
+   ```
+   Atau jadikan paketnya publik: GitHub > profil > **Packages** > `absa_ai` > **Package settings** > **Change visibility**. Image tidak berisi data atau API key, hanya kode aplikasi.
+4. Jalankan:
+   ```
+   docker compose pull
+   docker compose up -d
+   docker logs absa-ai      # ambil kode pemasangan
+   ```
+5. Aplikasi hanya mendengarkan di `127.0.0.1:3777` server, jadi tidak terbuka ke internet dan tidak perlu membuka port di Security Group. Untuk membuat akun admin pertama kali, buka lewat terowongan SSH dari komputer Anda:
+   ```
+   ssh -L 3777:localhost:3777 ubuntu@<alamat-server>
+   ```
+   lalu buka `http://localhost:3777/#kode=<kode>` di browser komputer Anda. Setelah itu buka ke internet lewat Cloudflare (bagian berikut).
+6. (Opsional, khusus admin) Langganan Claude: `docker exec -it absa-ai node masuk-claude.js --token`, simpan tokennya di `.env` sebagai `CLAUDE_CODE_OAUTH_TOKEN`, lalu `docker compose up -d`.
+
+**Memperbarui ke versi terbaru** (setelah push ke GitHub dan tanda centang hijau di tab **Actions**):
+```
+cd ~/absa-ai && docker compose pull && docker compose up -d
+```
+Data tetap aman di volume `absaai_data`. Untuk memakai versi tertentu, isi `ABSA_IMAGE=ghcr.io/salieeem/absa_ai:sha-xxxxxxx` di `.env`; buat rilis bertag (misalnya `git tag v1.1.0 && git push --tags`) supaya ada tag versi yang mudah diingat.
+
+**Cadangan data di server**
+```
+docker run --rm -v absaai_data:/data -v $PWD:/out alpine tar czf /out/cadangan-absa-$(date +%F).tgz -C /data .
+```
+Simpan file itu di tempat aman; isinya chat dan API key tanpa enkripsi.
+
+**Di komputer sendiri** tetap bisa membangun dari kode lokal: `docker compose up -d --build`.
 
 ## Membuka ke internet: Cloudflare Tunnel + Cloudflare Access
 
