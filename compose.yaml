@@ -1,0 +1,43 @@
+services:
+  absa-ai:
+    build: .
+    container_name: absa-ai
+    restart: unless-stopped
+    init: true # meneruskan sinyal stop dan membereskan proses anak Claude
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3777/api/status').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:3777:3777" # hanya untuk komputer server sendiri; dari internet lewat tunnel
+    volumes:
+      - data:/data
+      # Contoh folder yang ingin dihubungkan (hanya baca):
+      # - /home/ubuntu/dokumen:/dokumen:ro
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+
+  # Cloudflare Tunnel: membuka aplikasi ke internet tanpa membuka port di router/server.
+  # Hanya berjalan bila dinyalakan dengan:  docker compose --profile tunnel up -d
+  # Di dasbor Cloudflare, arahkan Service URL ke  http://absa-ai:3777
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: absa-ai-tunnel
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-} # diambil dari file .env
+    depends_on:
+      absa-ai:
+        condition: service_healthy
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  data:

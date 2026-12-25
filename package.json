@@ -1,0 +1,22 @@
+{
+  "name": "absa-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Web chat AI pribadi dengan kendali izin data",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/aplikasi.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.358",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.0.0",
+    "dompurify": "3.5.2",
+    "mammoth": "1.13.1",
+    "marked": "18.4.4",
+    "read-excel-file": "9.3.32",
+    "unpdf": "3.1.0",
+    "zod": "4.6.7"
+  }
+}
